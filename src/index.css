@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ibc-primary: #7a1c4b;
+  --color-ibc-primary-dark: #521031;
+  --color-ibc-gold: #f4b41a;
+  --color-ibc-gold-dark: #c98f06;
+  --color-ibc-green: #2e7d32;
+  --color-ibc-green-dark: #1f5a23;
+  --color-ibc-bg: #fcf8fa;
+  --color-ibc-surface: #ffffff;
+  --color-ibc-muted: #f6eef2;
+  --color-ibc-border: #e6d5de;
+  --color-ibc-ink: #2a1f24;
+  --color-ibc-ink-soft: #5f4b54;
+
+  --font-display: "Fraunces", "Noto Sans Ethiopic", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Ethiopic", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    color: var(--color-ibc-ink);
+    background-color: var(--color-ibc-bg);
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Subtle architectural dot/grid background for light scholarly hero accents */
+.ibc-hero-surface {
+  background:
+    radial-gradient(900px 420px at 88% 18%, rgba(244, 180, 26, 0.22), transparent 65%),
+    radial-gradient(700px 420px at 12% 85%, rgba(46, 125, 50, 0.16), transparent 60%),
+    linear-gradient(135deg, #521031 0%, #7a1c4b 58%, #5e1339 100%);
+}

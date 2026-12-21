@@ -1,0 +1,6 @@
+{
+  "name": "Issachar Bible College",
+  "description": "Merged digital campus, trilingual course catalog, 15-chapter Master's curriculum handbook, student & admin dashboard, and 24/7 academic assistant for Issachar Bible College (ይሳኮር ባይብል ኮሌጅ).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
