@@ -219,10 +219,10 @@ function buildSocialShareLinks(item: UnifiedNewsItem) {
   const origin =
     typeof window !== 'undefined' ? window.location.origin : 'https://issacharbiblecollege.org';
   const shareUrl = `${origin}/#home`;
-  const summary = `${item.title} — Issachar Bible College\n${item.body.slice(0, 140)}...\n${shareUrl}`;
+  const summary = `${item.title} — ISSACHOR BIBLE COLLEGE\n${item.body.slice(0, 140)}...\n${shareUrl}`;
   const encodedUrl = encodeURIComponent(shareUrl);
   const encodedText = encodeURIComponent(summary);
-  const encodedTitle = encodeURIComponent(`${item.title} — Issachar Bible College`);
+  const encodedTitle = encodeURIComponent(`${item.title} — ISSACHOR BIBLE COLLEGE`);
 
   return {
     shareUrl,
@@ -483,7 +483,7 @@ export function HomeNewsSection({
             01. Campus News, Stories &amp; Updates
           </p>
           <h2 className="font-display text-3xl font-bold text-[#521031] tracking-tight">
-            Latest from Issachar Bible College
+            Latest from ISSACHOR BIBLE COLLEGE
           </h2>
           <p className="text-sm text-[#5f4b54] mt-1">
             Articles, campus photo stories, and short videos — like, comment, and share to all social media.

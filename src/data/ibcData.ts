@@ -46,7 +46,7 @@ export const IBC_CONTACT = {
   phone3Href: 'tel:+251921295411',
   whatsapp: '+251 956 572 400',
   whatsappUrl:
-    'https://wa.me/251956572400?text=Hello%20Issachar%20Bible%20College%20Admissions',
+    'https://wa.me/251956572400?text=Hello%20ISSACHOR%20BIBLE%20COLLEGE%20Admissions',
   telegram: '+251 956 572 400',
   telegramUrl: 'https://t.me/+251956572400',
   email: 'biblecollegeissachor@gmail.com',
@@ -111,7 +111,7 @@ export function formatIntlPhone(code: string, local: string): string {
 
 export const UI_STRINGS: Record<Lang, Record<string, string>> = {
   en: {
-    collegeName: 'Issachar Bible College',
+    collegeName: 'ISSACHOR BIBLE COLLEGE',
     collegeAm: 'ይሳኮር ባይብል ኮሌጅ',
     navHome: 'Home',
     navPrograms: 'Programs',
@@ -127,7 +127,7 @@ export const UI_STRINGS: Record<Lang, Record<string, string>> = {
     heroTitle: 'Equipping the Called for Kingdom Impact',
     heroSubtitle:
       'Christ-centered theological education, spiritual formation, and practical ministry training across Certificate, Diploma, Bachelor, and Master’s programs — online and on-campus in English, አማርኛ, and Afaan Oromoo.',
-    aboutTitle: 'About Issachar Bible College',
+    aboutTitle: 'About ISSACHOR BIBLE COLLEGE',
     aboutLead:
       'Inspired by the biblical figure of Issachar, who “understood the times and knew what Israel should do” (1 Chronicles 12:32), IBC raises leaders who are spiritually mature, biblically grounded, and culturally aware.',
     missionTitle: 'Our Mission',
@@ -152,7 +152,7 @@ export const UI_STRINGS: Record<Lang, Record<string, string>> = {
   },
   am: {
     collegeName: 'ይሳኮር ባይብል ኮሌጅ',
-    collegeAm: 'Issachar Bible College',
+    collegeAm: 'ISSACHOR BIBLE COLLEGE',
     navHome: 'ዋና ገጽ',
     navPrograms: 'ፕሮግራሞች',
     navClassroom: 'መርሃ-ትምህርት',
@@ -379,7 +379,7 @@ export const ADMISSIONS_STEPS = [
 
 export const FAQ_ITEMS = [
   {
-    q: 'What are the criteria and documents required to join Issachar Bible College?',
+    q: 'What are the criteria and documents required to join ISSACHOR BIBLE COLLEGE?',
     a: 'Applicants can begin at the Certificate or Diploma level and progress to Bachelor’s and Master’s degrees. You need a completed official application form, a recommendation letter from a local church pastor, a valid National ID / Kebele ID / Passport copy, and a smartphone or computer with internet access for online modules.',
   },
   {
@@ -730,7 +730,7 @@ export const LIBRARY_RESOURCES: LibraryResource[] = [
     id: 'res-handbook',
     title: 'Curriculum Development for Master’s Students (Ch. 1–15)',
     category: 'Curriculum Design',
-    author: 'Issachar Bible College Academic Office',
+    author: 'ISSACHOR BIBLE COLLEGE Academic Office',
     format: 'Interactive LMS Module',
     description: 'Complete 15-chapter graduate guide covering theological foundations, Backward Design, assessment rubrics, spiritual formation, Appendices A–E, and self-check quiz.',
     linkedView: 'classroom',
@@ -757,7 +757,7 @@ export const LIBRARY_RESOURCES: LibraryResource[] = [
     id: 'res-faith',
     title: 'Foundational Doctrinal Guide & 10 Faith Statements',
     category: 'Theology & Doctrine',
-    author: 'Issachar Bible College',
+    author: 'ISSACHOR BIBLE COLLEGE',
     format: 'Doctrinal Reference',
     description: 'Full institutional theological statements anchored in Scripture from the Authority of Scripture through Lifelong Spiritual Growth.',
     linkedView: 'home',
@@ -843,7 +843,7 @@ export const OFFICIAL_STEWARDSHIP_ACCOUNTS: StewardshipBankAccount[] = [
     id: 'berhan',
     name: 'Berhan Bank',
     subtitle: 'Addis Ababa · Tuition & General Ministry',
-    holder: 'Issachar Bible College',
+    holder: 'ISSACHOR BIBLE COLLEGE',
     account: '113363320917',
     accentHex: '#7a1c4b',
   },
@@ -867,7 +867,7 @@ export const OFFICIAL_STEWARDSHIP_ACCOUNTS: StewardshipBankAccount[] = [
     id: 'telebirr',
     name: 'Telebirr',
     subtitle: 'Mobile Money & Instant Transfer',
-    holder: 'Issachar Bible College',
+    holder: 'ISSACHOR BIBLE COLLEGE',
     account: '+251 91 708 9715',
     accentHex: '#0369a1',
   },
@@ -999,7 +999,7 @@ export const HERO_SLIDES: HeroSlide[] = [
       om: 'Galmeen Banameera · Bishooftuu fi Online Addunyaa',
     },
     title: {
-      en: 'Start Your Journey With Issachar Bible College',
+      en: 'Start Your Journey With ISSACHOR BIBLE COLLEGE',
       am: 'ጉዞዎን ከይሳኮር ባይብል ኮሌጅ ጋር ይጀምሩ',
       om: 'Imala Keessan Koolleejjii Macaafa Qulqulluu Yisaakoor Waliin Jalqabaa',
     },
@@ -1043,7 +1043,7 @@ export const CAMPUS_GALLERY: CampusGalleryItem[] = [
     id: 'gal-4',
     image: '/assets/aistudio/495380289_2417138901994664_4657015977114673592_n_bfd6de69.jpg',
     title: 'Commencement Assembly',
-    subtitle: 'Graduating candidates holding their official Issachar Bible College academic folders.',
+    subtitle: 'Graduating candidates holding their official ISSACHOR BIBLE COLLEGE academic folders.',
   },
 ];
 
@@ -1063,7 +1063,7 @@ export const DEFAULT_NEWS_POSTS: DefaultNewsItem[] = [
   {
     id: 'starter-news-1',
     title: 'Global Admissions Now Open for 2026 Cohorts',
-    body: 'Issachar Bible College welcomes applications from Ethiopia and around the world for Certificate, 4-Year Diploma, Bachelor of Theology (BTh), MDiv, MA in Christian Counseling, MABS, MACL, ThM, and MAM programs. Approved students unlock their personal dashboard, digital ID card, course progress tracker, and tuition payment ledger immediately.',
+    body: 'ISSACHOR BIBLE COLLEGE welcomes applications from Ethiopia and around the world for Certificate, 4-Year Diploma, Bachelor of Theology (BTh), MDiv, MA in Christian Counseling, MABS, MACL, ThM, and MAM programs. Approved students unlock their personal dashboard, digital ID card, course progress tracker, and tuition payment ledger immediately.',
     mediaType: 'text',
     category: 'news',
     authorName: 'IBC Admissions Office',
@@ -1081,7 +1081,7 @@ export const DEFAULT_NEWS_POSTS: DefaultNewsItem[] = [
   },
   {
     id: 'starter-news-3',
-    title: 'Start Your Journey With Issachar Bible College',
+    title: 'Start Your Journey With ISSACHOR BIBLE COLLEGE',
     body: 'Postgraduate, Undergraduate, and Diploma admissions are open across Bishoftu City (East Shewa) and our international online classroom. Administrators can post new articles, photo stories, and 4-minute campus videos from cPanel.',
     mediaType: 'photo',
     mediaUrl: '/assets/aistudio/680738690_977748838345179_1911729747164423695_n_1e891414.jpg',

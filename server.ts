@@ -684,7 +684,7 @@ app.post('/api/applications/fee-link-notify', async (req, res) => {
   const applicationId = String(body.applicationId || '').trim().slice(0, 128);
   const fullName = String(body.fullName || 'Applicant').trim().slice(0, 120);
   const category = String(body.applicationCategory || 'School Administration').trim().slice(0, 60);
-  const program = String(body.program || 'Issachar Bible College').trim().slice(0, 120);
+  const program = String(body.program || 'ISSACHOR BIBLE COLLEGE').trim().slice(0, 120);
   const whatsapp = String(body.whatsapp || '').trim().slice(0, 40);
   const email = String(body.email || caller.email || '').trim().slice(0, 160);
   const channel = String(body.feeNotificationChannel || 'WhatsApp & Email').trim().slice(0, 40);
@@ -703,13 +703,13 @@ app.post('/api/applications/fee-link-notify', async (req, res) => {
   const nowIso = new Date().toISOString();
 
   const messageText =
-    `Issachar Bible College (IBC) — Registration Fee Payment Link\n` +
+    `ISSACHOR BIBLE COLLEGE (IBC) — Registration Fee Payment Link\n` +
     `Applicant: ${fullName}\n` +
     `Category: ${category} (${program})\n` +
     `Application Ref: ${applicationId}\n\n` +
     `Complete your Registration Fee & upload your transfer receipt here:\n${feePaymentLink}\n\n` +
     `Official Bank Accounts:\n` +
-    `• Berhan Bank — Issachar Bible College: 113363320917\n` +
+    `• Berhan Bank — ISSACHOR BIBLE COLLEGE: 113363320917\n` +
     `• Commercial Bank (CBE) — Bekana Debela Gemechu: 1000300672877\n` +
     `• Oromia Bank — Issachor Bible College: 1905846400001`;
 
@@ -781,7 +781,7 @@ setInterval(() => {
   }
 }, 24 * 60 * 60 * 1000);
 
-const IBC_SYSTEM_INSTRUCTION = `You are the official 24/7 Academic & Admissions Assistant for Issachar Bible College (IBC / ይሳኮር ባይብል ኮሌጅ).
+const IBC_SYSTEM_INSTRUCTION = `You are the official 24/7 Academic & Admissions Assistant for ISSACHOR BIBLE COLLEGE (IBC / ይሳኮር ባይብል ኮሌጅ).
 
 Always respond warmly, clearly, and concisely in the exact language the student writes in (English, አማርኛ / Amharic, Afaan Oromoo, Tigrinya, Somali, or any other language).
 
@@ -821,10 +821,10 @@ Academic Programs:
 10. Importance of Spiritual Growth (2 Pet. 3:18; Col. 3:16–17)
 
 Official Bank Accounts & Tuition Verification:
-- Berhan Bank (Addis Ababa · Tuition & General Ministry): Issachar Bible College — 113363320917
+- Berhan Bank (Addis Ababa · Tuition & General Ministry): ISSACHOR BIBLE COLLEGE — 113363320917
 - Commercial Bank of Ethiopia (CBE — Direct Transfer & Mobile Banking): Bekana Debela Gemechu — 1000300672877
 - Oromia Bank (Local & Regional Registration): Issachor Bible College — 1905846400001
-- Telebirr (Mobile Transfer): Issachar Bible College — +251 91 708 9715
+- Telebirr (Mobile Transfer): ISSACHOR BIBLE COLLEGE — +251 91 708 9715
 - Scholarships: 25% to 50% tuition scholarships and tuition credit approval available inside the Student Portal.
 
 Study Modes & Student Grading:
@@ -1328,7 +1328,7 @@ async function startServer() {
   }
 
   httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`Issachar Bible College server listening on http://localhost:${PORT}`);
+    console.log(`ISSACHOR BIBLE COLLEGE server listening on http://localhost:${PORT}`);
   });
 }
 

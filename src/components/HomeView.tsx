@@ -339,7 +339,7 @@ export function HomeView({
                   ይሳኮር ባይብል ኮሌጅ
                 </p>
                 <p className="text-xs text-white/85 mt-0.5">
-                  Issachar Bible College · Digital Campus · Ethiopia &amp; Global
+                  ISSACHOR BIBLE COLLEGE · Digital Campus · Ethiopia &amp; Global
                 </p>
               </div>
             </div>
@@ -428,7 +428,7 @@ export function HomeView({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#7a1c4b]">
-                Search Issachar Bible College
+                Search ISSACHOR BIBLE COLLEGE
               </p>
               <p className="text-xs text-[#5f4b54]">
                 Find programs, courses, news stories, library guides, live classes, E-Learning, or tuition bank details.
@@ -824,7 +824,7 @@ export function HomeView({
                 Campus Life &amp; Moments
               </p>
               <h2 className="font-display text-3xl font-bold text-[#521031]">
-                Inside Issachar Bible College
+                Inside ISSACHOR BIBLE COLLEGE
               </h2>
             </div>
             <p className="text-xs text-[#5f4b54] max-w-md">
@@ -1182,7 +1182,7 @@ export function HomeView({
               <IbcLogo size={42} />
               <div>
                 <p className="font-display font-bold text-base text-white">
-                  Issachar Bible College
+                  ISSACHOR BIBLE COLLEGE
                 </p>
                 <p className="text-xs text-[#f4b41a]">ይሳኮር ባይብል ኮሌጅ</p>
               </div>
@@ -1199,7 +1199,12 @@ export function HomeView({
             <ul className="space-y-2.5 text-xs">
               <li>
                 <button type="button" onClick={() => onNavigate('dashboard')} className="hover:text-[#f4b41a] cursor-pointer">
-                  Student &amp; Admin Dashboard
+                  Student Portal &amp; Dashboard
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => onNavigate('cpanel')} className="hover:text-[#f4b41a] cursor-pointer text-[#f4b41a] font-semibold">
+                  Staff &amp; Admin cPanel
                 </button>
               </li>
               <li>
@@ -1286,7 +1291,7 @@ export function HomeView({
               Developer: {DEVELOPER_CREDIT.name}
             </a>
             <p className="text-right">
-              © {new Date().getFullYear()} Issachar Bible College (ይሳኮር ባይብል ኮሌጅ). Equipping the Called for Kingdom Impact.
+              © {new Date().getFullYear()} ISSACHOR BIBLE COLLEGE (ይሳኮር ባይብል ኮሌጅ). Equipping the Called for Kingdom Impact.
             </p>
           </div>
         </div>

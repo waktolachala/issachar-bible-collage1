@@ -63,6 +63,10 @@ interface AuthPanelProps {
   registrationOpen?: boolean;
   intakeLabel?: string;
   onSecurityStrike?: (record: DeviceSecurityRecord) => void;
+  signInOnly?: boolean;
+  allowTeacherApplication?: boolean;
+  bannerTitle?: string;
+  bannerSubtitle?: string;
 }
 
 type PortalTab = 'login' | 'register' | 'teacher' | 'reset';
@@ -70,7 +74,7 @@ type PortalTab = 'login' | 'register' | 'teacher' | 'reset';
 const REGISTRATION_BANKS = [
   {
     name: 'Berhan Bank',
-    accountHolder: 'Issachar Bible College',
+    accountHolder: 'ISSACHOR BIBLE COLLEGE',
     accountNumber: '113363320917',
   },
   {
@@ -85,7 +89,7 @@ const REGISTRATION_BANKS = [
   },
   {
     name: 'Telebirr',
-    accountHolder: 'Issachar Bible College',
+    accountHolder: 'ISSACHOR BIBLE COLLEGE',
     accountNumber: '+251 91 708 9715',
   },
 ];
@@ -137,8 +141,12 @@ export function AuthPanel({
   registrationOpen = true,
   intakeLabel = '2026–2027 Academic Intake Open',
   onSecurityStrike,
+  signInOnly = false,
+  allowTeacherApplication = false,
+  bannerTitle,
+  bannerSubtitle,
 }: AuthPanelProps) {
-  const [mode, setMode] = useState<PortalTab>(initialTab || 'login');
+  const [mode, setMode] = useState<PortalTab>(signInOnly ? 'login' : initialTab || 'login');
   const [showPass, setShowPass] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -165,8 +173,12 @@ export function AuthPanel({
   const [highestEducation, setHighestEducation] = useState('High School / Grade 12');
 
   useEffect(() => {
+    if (signInOnly) {
+      setMode('login');
+      return;
+    }
     if (initialTab) setMode(initialTab);
-  }, [initialTab]);
+  }, [initialTab, signInOnly]);
 
   useEffect(() => {
     if (defaultProgram) {
@@ -617,49 +629,85 @@ export function AuthPanel({
             <div className="max-w-2xl">
               <div className="flex items-center gap-2 text-[#f4b41a] text-xs font-extrabold uppercase tracking-wider mb-1.5">
                 <LayoutDashboard className="w-3.5 h-3.5" />
-                Issachar Bible College
+                ISSACHOR BIBLE COLLEGE
               </div>
               <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
-                Sign In &amp; Student Registration Portal
+                {bannerTitle || 'Unified Sign In Portal — All Users'}
               </h1>
               <p className="text-sm text-white/85 mt-1.5 leading-relaxed">
-                Students, Staff, Teachers, and Admins sign in below to reach their Portal Profile &amp; Dashboard. Only new students register or apply online; Staff and Teachers use accounts created by the Super Admin.
+                {bannerSubtitle ||
+                  'Students, Super Admin, General Admin, Admins, Teachers, Cashiers, and Staff sign in below with your username or email and password. New students can select Student Registration.'}
               </p>
             </div>
           </div>
         </div>
 
-        {/* 2-Tab Switcher (Public Portal) */}
-        <div className="grid grid-cols-2 border-b border-[#e6d5de] bg-[#fdf8fa]" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'login' || mode === 'reset'}
-            onClick={() => switchMode('login')}
-            className={`py-3.5 px-2 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 border-b-2 transition whitespace-nowrap cursor-pointer ${
-              mode === 'login' || mode === 'reset'
-                ? 'border-[#7a1c4b] text-[#7a1c4b] bg-white'
-                : 'border-transparent text-[#5f4b54] hover:text-[#7a1c4b]'
-            }`}
-          >
-            <Lock className="w-3.5 h-3.5 shrink-0" />
-            <span>Sign In</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'register'}
-            onClick={() => switchMode('register')}
-            className={`py-3.5 px-2 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 border-b-2 transition whitespace-nowrap cursor-pointer ${
-              mode === 'register'
-                ? 'border-[#7a1c4b] text-[#7a1c4b] bg-white'
-                : 'border-transparent text-[#5f4b54] hover:text-[#7a1c4b]'
-            }`}
-          >
-            <UserPlus className="w-3.5 h-3.5 shrink-0" />
-            <span>Student Registration</span>
-          </button>
-        </div>
+        {/* Tab Switcher */}
+        {!signInOnly && (
+          <div className="grid grid-cols-2 border-b border-[#e6d5de] bg-[#fdf8fa]" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'login' || mode === 'reset'}
+              onClick={() => switchMode('login')}
+              className={`py-3.5 px-2 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 border-b-2 transition whitespace-nowrap cursor-pointer ${
+                mode === 'login' || mode === 'reset'
+                  ? 'border-[#7a1c4b] text-[#7a1c4b] bg-white'
+                  : 'border-transparent text-[#5f4b54] hover:text-[#7a1c4b]'
+              }`}
+            >
+              <Lock className="w-3.5 h-3.5 shrink-0" />
+              <span>Sign In</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'register'}
+              onClick={() => switchMode('register')}
+              className={`py-3.5 px-2 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 border-b-2 transition whitespace-nowrap cursor-pointer ${
+                mode === 'register'
+                  ? 'border-[#7a1c4b] text-[#7a1c4b] bg-white'
+                  : 'border-transparent text-[#5f4b54] hover:text-[#7a1c4b]'
+              }`}
+            >
+              <UserPlus className="w-3.5 h-3.5 shrink-0" />
+              <span>Student Registration</span>
+            </button>
+          </div>
+        )}
+
+        {signInOnly && allowTeacherApplication && (
+          <div className="grid grid-cols-2 border-b border-[#e6d5de] bg-[#fdf8fa]" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'login' || mode === 'reset'}
+              onClick={() => switchMode('login')}
+              className={`py-3.5 px-2 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 border-b-2 transition whitespace-nowrap cursor-pointer ${
+                mode === 'login' || mode === 'reset'
+                  ? 'border-[#7a1c4b] text-[#7a1c4b] bg-white'
+                  : 'border-transparent text-[#5f4b54] hover:text-[#7a1c4b]'
+              }`}
+            >
+              <Lock className="w-3.5 h-3.5 shrink-0" />
+              <span>Admin &amp; Staff Sign In</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'teacher'}
+              onClick={() => switchMode('teacher')}
+              className={`py-3.5 px-2 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 border-b-2 transition whitespace-nowrap cursor-pointer ${
+                mode === 'teacher'
+                  ? 'border-[#7a1c4b] text-[#7a1c4b] bg-white'
+                  : 'border-transparent text-[#5f4b54] hover:text-[#7a1c4b]'
+              }`}
+            >
+              <UserPlus className="w-3.5 h-3.5 shrink-0" />
+              <span>Staff / Teacher Request</span>
+            </button>
+          </div>
+        )}
 
         <div className="p-6 sm:p-8">
           {error && (
@@ -731,6 +779,23 @@ export function AuthPanel({
                   {busy ? 'Signing in...' : 'Sign In'}
                   <ArrowRight className="w-4 h-4" />
                 </button>
+                {!signInOnly && (
+                  <div className="space-y-2 pt-1 text-center">
+                    <p className="text-[11px] text-[#5f4b54] leading-relaxed">
+                      After signing in, students open their Student Portal; Super Admin, General Admin, Admins, Teachers, Cashiers, and Staff open their role Control Panel automatically.
+                    </p>
+                    {onOpenCPanel && (
+                      <button
+                        type="button"
+                        onClick={onOpenCPanel}
+                        className="inline-flex items-center gap-1 text-xs font-bold text-[#7a1c4b] hover:text-[#521031] hover:underline cursor-pointer"
+                      >
+                        Open Admin cPanel &amp; Staff Request Portal
+                        <ArrowRight className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+                )}
               </form>
             </div>
           )}

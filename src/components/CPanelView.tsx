@@ -41,7 +41,7 @@ import {
   type Lang,
   type ViewId,
 } from '../data/ibcData';
-import { sendVerificationEmailToUser } from '../lib/firebase';
+import { sendPasswordReset, sendVerificationEmailToUser } from '../lib/firebase';
 import {
   adminUpdateUserRecord,
   buildApplicationFeeLinks,
@@ -109,6 +109,9 @@ import { AdminScholarshipsPanel } from './ScholarshipsPanel';
 import { StudentLookupPanel } from './StudentLookupPanel';
 import { StudentScoresPanel } from './StudentScoresPanel';
 import { HybridLearningPanel } from './HybridLearningPanel';
+import { RoleAccountsSetupCard } from './RoleAccountsSetupCard';
+import { AdminDashboardOverview } from './AdminDashboardOverview';
+import { CPanelClassicHome } from './CPanelClassicHome';
 import type {
   ActiveAudioCallState,
   LiveCommPacket,
@@ -140,6 +143,7 @@ interface CPanelViewProps {
   user: User | null;
   authReady: boolean;
   staffRole: AdminAssignableRole | null;
+  portalHint?: 'superadmin' | 'admin' | 'teachers' | 'cashier' | null;
   profile: UserProfileRecord | null;
   newsPosts: NewsPostRecord[];
   liveSessions: LiveSessionRecord[];
@@ -193,7 +197,7 @@ const ROLE_PRESETS: {
 }[] = [
   {
     id: 'superadmin',
-    portalLink: '#cpanel',
+    portalLink: '#cpanel-superadmin',
     roleLabel: 'Super Admin (Full Control)',
     username: 'superadmin',
     staffRole: 'superadmin',
@@ -202,7 +206,7 @@ const ROLE_PRESETS: {
   },
   {
     id: 'genadmin',
-    portalLink: '#cpanel',
+    portalLink: '#cpanel-admin',
     roleLabel: 'General Admin',
     username: 'genadmin',
     staffRole: 'admin',
@@ -211,25 +215,25 @@ const ROLE_PRESETS: {
   },
   {
     id: 'teacher1',
-    portalLink: '#cpanel',
+    portalLink: '#cpanel-teachers',
     roleLabel: 'Staff / Teacher Admin',
     username: 'teacher1',
     staffRole: 'staff',
     programTrack: 'Faculty & Instruction',
-    scope: 'News posts, announcements & read student roster',
+    scope: 'Hybrid classes, grades, news posts & read student roster',
   },
   {
     id: 'cashier1',
-    portalLink: '#cpanel',
+    portalLink: '#cpanel-cashier',
     roleLabel: 'Cashier Admin',
     username: 'cashier1',
     staffRole: 'cashier',
     programTrack: 'Finance & Tuition Office',
-    scope: 'Tuition payments ledger & read student roster',
+    scope: 'Tuition payments ledger, fee verification & scholarships',
   },
   {
     id: 'student1',
-    portalLink: '#home',
+    portalLink: '#dashboard',
     roleLabel: "Approved Student (Bachelor's)",
     username: 'abebe.k',
     staffRole: 'student',
@@ -238,10 +242,53 @@ const ROLE_PRESETS: {
   },
 ];
 
+function getRolePortalPath(role: StaffRole): string {
+  switch (role) {
+    case 'superadmin':
+      return '#cpanel-superadmin';
+    case 'admin':
+      return '#cpanel-admin';
+    case 'staff':
+      return '#cpanel-teachers';
+    case 'cashier':
+      return '#cpanel-cashier';
+    case 'student':
+    default:
+      return '#dashboard';
+  }
+}
+
+const PORTAL_HINT_META: Record<
+  'superadmin' | 'admin' | 'teachers' | 'cashier',
+  { badge: string; heading: string; subtitle: string }
+> = {
+  superadmin: {
+    badge: 'ISSACHOR BIBLE COLLEGE · #cpanel-superadmin',
+    heading: 'Super Admin Control Panel Sign In',
+    subtitle: 'Full college governance, staff/teacher account provisioning, security firewall, and system settings.',
+  },
+  admin: {
+    badge: 'ISSACHOR BIBLE COLLEGE · #cpanel-admin',
+    heading: 'General Admin Control Panel Sign In',
+    subtitle: 'Student approvals, applications, announcements, payments overview, and campus communications.',
+  },
+  teachers: {
+    badge: 'ISSACHOR BIBLE COLLEGE · #cpanel-teachers',
+    heading: 'Staff & Teacher Admin Portal Sign In',
+    subtitle: 'Hybrid classes, roll call, student grades, news updates, faculty inbox, and student lookup.',
+  },
+  cashier: {
+    badge: 'ISSACHOR BIBLE COLLEGE · #cpanel-cashier',
+    heading: 'Cashier Admin Portal Sign In',
+    subtitle: 'Verify registration fees, tuition receipts, scholarship requests, and student payment links.',
+  },
+};
+
 export function CPanelView({
   user,
   authReady,
   staffRole,
+  portalHint = null,
   profile,
   newsPosts,
   liveSessions,
@@ -269,6 +316,7 @@ export function CPanelView({
   onAnnouncementsChanged,
 }: CPanelViewProps) {
   const [tab, setTab] = useState<CPanelTab>('overview');
+  const [overviewMode, setOverviewMode] = useState<'cpanel' | 'dashboard'>('cpanel');
   const [toast, setToast] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -355,6 +403,17 @@ export function CPanelView({
     staffRole === 'superadmin' || staffRole === 'admin' || staffRole === 'staff';
 
   useEffect(() => {
+    if (!staffRole || !portalHint) return;
+    if (portalHint === 'cashier' && (staffRole === 'cashier' || staffRole === 'admin' || staffRole === 'superadmin')) {
+      setTab('payments');
+    } else if (portalHint === 'teachers' && (staffRole === 'staff' || staffRole === 'admin' || staffRole === 'superadmin')) {
+      setTab('hybrid_campus');
+    } else if ((portalHint === 'superadmin' || portalHint === 'admin') && (staffRole === 'superadmin' || staffRole === 'admin')) {
+      setTab('overview');
+    }
+  }, [staffRole, portalHint]);
+
+  useEffect(() => {
     setIntakeOpenDraft(campusSettings?.registrationOpen ?? registrationOpen);
     setIntakeLabelDraft(campusSettings?.intakeLabel ?? intakeLabel);
   }, [campusSettings, registrationOpen, intakeLabel]);
@@ -409,6 +468,21 @@ export function CPanelView({
   const pendingPaymentsCount = useMemo(
     () => payments.filter((p) => p.status === 'pending').length,
     [payments]
+  );
+
+  const pendingAppsCount = useMemo(
+    () => applications.filter((a) => a.status === 'submitted' || a.status === 'under_review').length,
+    [applications]
+  );
+
+  const pendingRegsCount = useMemo(
+    () => registrations.filter((r) => r.status === 'pending').length,
+    [registrations]
+  );
+
+  const pendingTeacherAppsCount = useMemo(
+    () => teacherApps.filter((t) => t.status === 'submitted' || t.status === 'under_review').length,
+    [teacherApps]
   );
 
   const filteredUsers = useMemo(() => {
@@ -467,21 +541,60 @@ export function CPanelView({
   }
 
   if (!user) {
+    const hintMeta = portalHint ? PORTAL_HINT_META[portalHint] : null;
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const roleChips: { label: string; hash: string; active: boolean }[] = [
+      { label: 'Main cPanel', hash: '#cpanel', active: !portalHint },
+      { label: 'Super Admin', hash: '#cpanel-superadmin', active: portalHint === 'superadmin' },
+      { label: 'General Admin', hash: '#cpanel-admin', active: portalHint === 'admin' },
+      { label: 'Teachers / Staff', hash: '#cpanel-teachers', active: portalHint === 'teachers' },
+      { label: 'Cashier', hash: '#cpanel-cashier', active: portalHint === 'cashier' },
+    ];
     return (
-      <div className="max-w-4xl mx-auto px-5 sm:px-8 pt-10 pb-4">
-        <div className="mb-6 text-center">
+      <div className="max-w-5xl mx-auto px-5 sm:px-8 pt-10 pb-12 space-y-6">
+        <div className="text-center">
+          <div className="w-12 h-12 rounded-xl bg-[#521031] text-[#f4b41a] font-mono text-lg font-extrabold flex items-center justify-center mx-auto mb-3 shadow-xs">
+            cP
+          </div>
           <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#7a1c4b] mb-2">
-            Issachar Bible College · #cpanel
+            {hintMeta ? hintMeta.badge : 'ISSACHOR BIBLE COLLEGE · #cpanel'}
           </p>
           <h1 className="font-display text-3xl font-bold text-[#521031]">
-            Admin Control Panel Sign In
+            {hintMeta ? hintMeta.heading : 'Website cPanel & Admin Control Panel'}
           </h1>
-          <p className="text-sm text-[#5f4b54] mt-1">
-            Sign in with an authorized Super Admin, General Admin, Staff / Teacher, or Cashier account.
+          <p className="text-sm text-[#5f4b54] mt-1 max-w-2xl mx-auto">
+            {hintMeta
+              ? hintMeta.subtitle
+              : 'Sign in with an authorized Super Admin, General Admin, Staff / Teacher, or Cashier account — or submit a Staff / Teacher Request for Super Admin approval.'}
           </p>
         </div>
+
+        {/* Interactive Role Portal Switcher */}
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {roleChips.map((chip) => (
+            <button
+              key={chip.hash}
+              type="button"
+              onClick={() => {
+                if (typeof window !== 'undefined') window.location.hash = chip.hash;
+              }}
+              className={`px-3.5 py-2 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                chip.active
+                  ? 'bg-[#521031] text-white border-[#521031]'
+                  : 'bg-white text-[#521031] border-[#e6d5de] hover:border-[#7a1c4b]'
+              }`}
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
+
         <AuthPanel
           lang={lang}
+          signInOnly
+          allowTeacherApplication
+          bannerTitle={hintMeta ? hintMeta.heading : 'Authorized cPanel Sign In & Staff Request'}
+          bannerSubtitle="Existing Super Admin, General Admin, Teachers, Cashiers, and Staff sign in here. New faculty/staff can submit a pending request for Super Admin approval (admin access is never auto-granted)."
           registrationOpen={registrationOpen}
           intakeLabel={intakeLabel}
           onSecurityStrike={onSecurityStrike}
@@ -489,6 +602,60 @@ export function CPanelView({
           onAuthComplete={onAuthComplete}
           onRegistrationStateChange={onRegistrationStateChange}
         />
+
+        {/* Complete cPanel & Admin Portal Directory */}
+        <div className="bg-white border border-[#e6d5de] rounded-xl overflow-hidden">
+          <div className="px-5 py-3.5 bg-[#f6eef2] border-b border-[#e6d5de] flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-sans text-xs font-extrabold uppercase tracking-wider text-[#521031]">
+                All cPanel &amp; Portal Links Directory
+              </h2>
+              <p className="text-[11px] text-[#5f4b54] mt-0.5">
+                First-time Super Admin: sign in with your owner email, verify your inbox, and open Staff, Roles &amp; Teachers to activate all 5 role accounts.
+              </p>
+            </div>
+            {toast && <span className="text-xs font-bold text-[#2e7d32]">{toast}</span>}
+          </div>
+          <div className="divide-y divide-[#f1e6ec]">
+            {[
+              { label: 'Main Website cPanel', hash: '#cpanel', role: 'All authorized staff & admins' },
+              { label: 'Super Admin Control Panel', hash: '#cpanel-superadmin', role: 'Full control + creates all role accounts' },
+              { label: 'General Admin Control Panel', hash: '#cpanel-admin', role: 'Approvals, admissions, news & payments' },
+              { label: 'Teachers & Staff Portal', hash: '#cpanel-teachers', role: 'Hybrid classes, roll call & grades' },
+              { label: 'Cashier & Finance Portal', hash: '#cpanel-cashier', role: 'Tuition receipts & scholarships' },
+              { label: 'Student Portal & Registration', hash: '#dashboard', role: 'Unified sign in + new student signup' },
+            ].map((row) => {
+              const fullUrl = `${origin}/${row.hash}`;
+              return (
+                <div key={row.hash} className="px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div className="min-w-0">
+                    <p className="font-bold text-[#2a1f24]">{row.label}</p>
+                    <p className="text-[11px] text-[#5f4b54]">{row.role}</p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <a
+                      href={row.hash}
+                      className="font-mono text-[11px] font-semibold text-[#7a1c4b] hover:underline"
+                    >
+                      /{row.hash}
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(fullUrl);
+                        showToast(`Copied ${row.label} link.`);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#e6d5de] bg-[#fcf8fa] text-[11px] font-bold text-[#521031] hover:border-[#7a1c4b] cursor-pointer"
+                    >
+                      <Copy className="w-3 h-3" />
+                      Copy
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
     );
   }
@@ -525,26 +692,60 @@ export function CPanelView({
     );
   }
 
-  const navItems: { id: CPanelTab; label: string; icon: typeof LayoutDashboard; show: boolean }[] = [
-    { id: 'overview', label: 'Overview & Roles', icon: LayoutDashboard, show: true },
-    { id: 'search', label: 'Student & Payment Search', icon: Search, show: true },
-    { id: 'hybrid_campus', label: 'Hybrid Classes & Roll Call', icon: Layers, show: canManageContent || isGeneralAdmin },
-    { id: 'scores', label: 'Student Scores & Grades', icon: Award, show: canManageContent || isGeneralAdmin },
-    { id: 'ai_chat', label: 'Chat: AI · Teachers · Admin', icon: Bot, show: true },
-    { id: 'communications', label: 'Comms, Letters & Calls', icon: Radio, show: true },
-    { id: 'staff', label: 'Staff, Roles & Teachers', icon: UserCog, show: isGeneralAdmin },
-    { id: 'certificates', label: 'Certificates & Alarms', icon: FileBadge2, show: canManagePayments || isGeneralAdmin },
-    { id: 'security', label: 'Security & Firewall', icon: ShieldAlert, show: isGeneralAdmin },
-    { id: 'live_sessions', label: 'Live Sessions', icon: Radio, show: canManageContent },
-    { id: 'news', label: 'Home News & Videos', icon: Newspaper, show: canManageContent },
-    { id: 'registrations', label: 'Registrations & Fee Check', icon: FileBadge2, show: canManagePayments || isGeneralAdmin },
-    { id: 'teacher_apps', label: 'Teacher Apps', icon: GraduationCap, show: isGeneralAdmin },
-    { id: 'faculty_inbox', label: 'Faculty Inbox', icon: MessageSquare, show: canManageContent },
-    { id: 'users', label: isGeneralAdmin ? 'Approvals & Users' : 'Student Roster', icon: Users, show: true },
-    { id: 'payments', label: canManagePayments ? 'Tuition & Scholarships' : 'Payments (Read Only)', icon: Wallet, show: true },
-    { id: 'applications', label: 'Applications', icon: ClipboardCheck, show: canManagePayments || isGeneralAdmin },
-    { id: 'announcements', label: 'Announcements', icon: Bell, show: canManageContent },
-    { id: 'sop', label: 'Campus 7-Stage SOP', icon: BookOpenCheck, show: true },
+  const navGroups: {
+    heading: string;
+    items: {
+      id: CPanelTab;
+      label: string;
+      icon: typeof LayoutDashboard;
+      show: boolean;
+      badge?: number;
+    }[];
+  }[] = [
+    {
+      heading: 'Dashboard',
+      items: [
+        { id: 'overview', label: 'Admin Dashboard', icon: LayoutDashboard, show: true },
+        { id: 'search', label: 'Student & Payment Search', icon: Search, show: true },
+      ],
+    },
+    {
+      heading: 'Admissions & Finance',
+      items: [
+        { id: 'users', label: isGeneralAdmin ? 'Approvals & Users' : 'Student Roster', icon: Users, show: true, badge: isGeneralAdmin ? pendingUsersCount : undefined },
+        { id: 'registrations', label: 'Registrations & Fee Check', icon: FileBadge2, show: canManagePayments || isGeneralAdmin, badge: pendingRegsCount },
+        { id: 'applications', label: 'Applications', icon: ClipboardCheck, show: canManagePayments || isGeneralAdmin, badge: pendingAppsCount },
+        { id: 'payments', label: canManagePayments ? 'Tuition & Scholarships' : 'Payments (Read Only)', icon: Wallet, show: true, badge: canManagePayments ? pendingPaymentsCount : undefined },
+        { id: 'certificates', label: 'Certificates & Alarms', icon: FileBadge2, show: canManagePayments || isGeneralAdmin },
+        { id: 'teacher_apps', label: 'Teacher Apps', icon: GraduationCap, show: isGeneralAdmin, badge: pendingTeacherAppsCount },
+      ],
+    },
+    {
+      heading: 'Academics & Website',
+      items: [
+        { id: 'hybrid_campus', label: 'Hybrid Classes & Roll Call', icon: Layers, show: canManageContent || isGeneralAdmin },
+        { id: 'scores', label: 'Student Scores & Grades', icon: Award, show: canManageContent || isGeneralAdmin },
+        { id: 'live_sessions', label: 'Live Sessions', icon: Radio, show: canManageContent },
+        { id: 'news', label: 'Home News & Videos', icon: Newspaper, show: canManageContent },
+        { id: 'announcements', label: 'Announcements', icon: Bell, show: canManageContent },
+        { id: 'sop', label: 'Campus 7-Stage SOP', icon: BookOpenCheck, show: true },
+      ],
+    },
+    {
+      heading: 'Communication',
+      items: [
+        { id: 'ai_chat', label: 'Chat: AI · Teachers · Admin', icon: Bot, show: true },
+        { id: 'communications', label: 'Comms, Letters & Calls', icon: Radio, show: true },
+        { id: 'faculty_inbox', label: 'Faculty Inbox', icon: MessageSquare, show: canManageContent },
+      ],
+    },
+    {
+      heading: 'System & Security',
+      items: [
+        { id: 'staff', label: 'Staff, Roles & Teachers', icon: UserCog, show: isGeneralAdmin },
+        { id: 'security', label: 'Security & Firewall', icon: ShieldAlert, show: isGeneralAdmin },
+      ],
+    },
   ];
 
   const handleSaveStandaloneRole = async (e: React.FormEvent) => {
@@ -614,6 +815,10 @@ export function CPanelView({
   };
 
   const applyPreset = (preset: (typeof ROLE_PRESETS)[number]) => {
+    if (!isSuperAdmin && (preset.staffRole === 'superadmin' || preset.staffRole === 'admin')) {
+      showToast('Only Super Admin can create Super Admin or General Admin accounts.');
+      return;
+    }
     setNewUsername(preset.username);
     setNewRole(preset.staffRole);
     setNewTrack(preset.programTrack);
@@ -626,6 +831,10 @@ export function CPanelView({
   const handleCreateAccount = async (e: React.FormEvent) => {
     e.preventDefault();
     setAccountError('');
+    if (!isSuperAdmin && (newRole === 'superadmin' || newRole === 'admin')) {
+      setAccountError('Only the Super Admin can create Super Admin or General Admin accounts.');
+      return;
+    }
     setCreatingAccount(true);
     try {
       let resolvedCustomRole = '';
@@ -660,7 +869,7 @@ export function CPanelView({
         tuitionCurrency: newCurrency,
       });
 
-      const dedicatedUrl = `${window.location.origin}/#cpanel`;
+      const dedicatedUrl = `${window.location.origin}/${getRolePortalPath(newRole)}`;
       setLastCreatedStaffCard({
         username: created.username,
         email: created.email,
@@ -708,20 +917,34 @@ export function CPanelView({
     <div className="max-w-7xl mx-auto px-5 sm:px-8 py-8">
       {/* Header */}
       <div className="pb-6 mb-6 border-b border-[#e6d5de] flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#2e7d32] mb-1">
-            Admin CPanel · #cpanel · {ROLE_LABELS[staffRole]}
-          </p>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#521031]">
-            Issachar Bible College Control Panel
-          </h1>
-          <p className="text-xs text-[#5f4b54] mt-1">
-            Signed in as {profile?.displayName || user.displayName || user.email} · {user.email}
-          </p>
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-xl bg-[#521031] text-[#f4b41a] font-mono text-base font-extrabold flex items-center justify-center shrink-0">
+            cP
+          </div>
+          <div>
+            <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#2e7d32] mb-0.5">
+              Website cPanel · #cpanel · {ROLE_LABELS[staffRole]}
+            </p>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#521031] leading-tight">
+              ISSACHOR BIBLE COLLEGE cPanel
+            </h1>
+            <p className="text-xs text-[#5f4b54] mt-0.5">
+              Signed in as {profile?.displayName || user.displayName || user.email} · {user.email}
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           {toast && <span className="text-xs font-bold text-[#2e7d32]">{toast}</span>}
+          <button
+            type="button"
+            onClick={() => void loadCPanelData()}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[#e6d5de] bg-white text-xs font-semibold text-[#521031] hover:border-[#7a1c4b] disabled:opacity-50 cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
           <button
             type="button"
             onClick={() => onNavigate('dashboard')}
@@ -792,31 +1015,50 @@ export function CPanelView({
       )}
 
       <div className="grid lg:grid-cols-12 gap-8 items-start">
-        <aside className="lg:col-span-3 bg-white border border-[#e6d5de] rounded-xl p-3 space-y-1">
-          <p className="px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#5f4b54]">
-            Control Panel Menu
-          </p>
-          {navItems
-            .filter((item) => item.show)
-            .map((item) => {
-              const Icon = item.icon;
-              const active = tab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setTab(item.id)}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-[#521031] text-white'
-                      : 'text-[#2a1f24] hover:bg-[#f6eef2]'
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{item.label}</span>
-                </button>
-              );
-            })}
+        <aside className="lg:col-span-3 bg-white border border-[#e6d5de] rounded-xl p-3 space-y-4">
+          {navGroups.map((group) => {
+            const visible = group.items.filter((item) => item.show);
+            if (visible.length === 0) return null;
+            return (
+              <div key={group.heading} className="space-y-1">
+                <p className="px-3 pt-1 pb-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#5f4b54]">
+                  {group.heading}
+                </p>
+                {visible.map((item) => {
+                  const Icon = item.icon;
+                  const active = tab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setTab(item.id)}
+                      className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#521031] text-white'
+                          : 'text-[#2a1f24] hover:bg-[#f6eef2]'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {typeof item.badge === 'number' && item.badge > 0 && (
+                        <span
+                          className={`px-1.5 py-0.5 rounded font-mono text-[10px] font-bold tabular-nums shrink-0 ${
+                            active
+                              ? 'bg-[#f4b41a] text-[#2a1f24]'
+                              : 'bg-[#fef3c7] text-[#92400e]'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
         </aside>
 
         <section className="lg:col-span-9 space-y-6">
@@ -826,40 +1068,81 @@ export function CPanelView({
 
           {tab === 'overview' && (
             <div className="space-y-6">
-              <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                <div className="bg-white border border-[#e6d5de] rounded-xl p-5">
-                  <p className="text-xs font-medium text-[#5f4b54]">Registered Users</p>
-                  <p className="font-mono text-2xl font-semibold text-[#521031] tabular-nums mt-1">
-                    {users.length}
-                  </p>
-                  <p className="text-xs text-[#5f4b54] mt-1">{pendingUsersCount} pending approval</p>
-                </div>
-                <div className="bg-white border border-[#e6d5de] rounded-xl p-5">
-                  <p className="text-xs font-medium text-[#5f4b54]">Staff &amp; Admins</p>
-                  <p className="font-mono text-2xl font-semibold text-[#2e7d32] tabular-nums mt-1">
-                    {admins.length || 1}
-                  </p>
-                  <p className="text-xs text-[#5f4b54] mt-1">Role-gated accounts</p>
-                </div>
-                <div className="bg-white border border-[#e6d5de] rounded-xl p-5">
-                  <p className="text-xs font-medium text-[#5f4b54]">Home News Posts</p>
-                  <p className="font-mono text-2xl font-semibold text-[#7a1c4b] tabular-nums mt-1">
-                    {newsPosts.length}
-                  </p>
-                  <p className="text-xs text-[#5f4b54] mt-1">Articles · Photos · Videos</p>
-                </div>
-                <div className="bg-white border border-[#e6d5de] rounded-xl p-5">
-                  <p className="text-xs font-medium text-[#5f4b54]">
-                    Pending Payments
-                  </p>
-                  <p className="font-mono text-2xl font-semibold text-[#c98f06] tabular-nums mt-1">
-                    {pendingPaymentsCount}
-                  </p>
-                  <p className="text-xs text-[#5f4b54] mt-1">
-                    {payments.length} total entries
-                  </p>
-                </div>
+              {/* View Switcher: Classic cPanel Tools Grid vs Executive Admin Dashboard */}
+              <div className="bg-white border border-[#e6d5de] rounded-xl p-1.5 inline-flex flex-wrap gap-1">
+                <button
+                  type="button"
+                  onClick={() => setOverviewMode('cpanel')}
+                  className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                    overviewMode === 'cpanel'
+                      ? 'bg-[#521031] text-white'
+                      : 'text-[#5f4b54] hover:bg-[#f6eef2] hover:text-[#521031]'
+                  }`}
+                >
+                  cPanel Tools Grid
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOverviewMode('dashboard')}
+                  className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                    overviewMode === 'dashboard'
+                      ? 'bg-[#521031] text-white'
+                      : 'text-[#5f4b54] hover:bg-[#f6eef2] hover:text-[#521031]'
+                  }`}
+                >
+                  Admin Dashboard Analytics
+                </button>
               </div>
+
+              {overviewMode === 'cpanel' ? (
+                <CPanelClassicHome
+                  currentUserName={profile?.displayName || user.displayName || user.email || 'Admin'}
+                  currentUserEmail={user.email || ''}
+                  emailVerified={user.emailVerified}
+                  roleLabel={ROLE_LABELS[staffRole]}
+                  intakeOpen={campusSettings?.registrationOpen ?? registrationOpen}
+                  wsConnected={wsConnected}
+                  onlineStaffCount={onlineStaff.length}
+                  usersCount={users.length}
+                  adminsCount={admins.length}
+                  paymentsCount={payments.length}
+                  newsCount={newsPosts.length}
+                  pendingUsersCount={pendingUsersCount}
+                  pendingPaymentsCount={pendingPaymentsCount}
+                  pendingRegsCount={pendingRegsCount}
+                  pendingAppsCount={pendingAppsCount}
+                  pendingTeacherAppsCount={pendingTeacherAppsCount}
+                  isSuperAdmin={isSuperAdmin}
+                  isGeneralAdmin={isGeneralAdmin}
+                  canManagePayments={canManagePayments}
+                  canManageContent={canManageContent}
+                  onJumpTab={(nextTab) => setTab(nextTab)}
+                  onRefresh={() => void loadCPanelData()}
+                  onOpenHome={() => onNavigate('home')}
+                  onOpenDashboard={() => onNavigate('dashboard')}
+                  onSignOut={() => void onSignOut()}
+                  showToast={showToast}
+                />
+              ) : (
+                <AdminDashboardOverview
+                  users={users}
+                  admins={admins}
+                  customRoles={customRoles}
+                  payments={payments}
+                  scholarships={scholarships}
+                  registrations={registrations}
+                  applications={applications}
+                  teacherApps={teacherApps}
+                  newsPosts={newsPosts}
+                  liveSessions={liveSessions}
+                  announcements={announcements}
+                  isSuperAdmin={isSuperAdmin}
+                  isGeneralAdmin={isGeneralAdmin}
+                  canManagePayments={canManagePayments}
+                  canManageContent={canManageContent}
+                  onJumpTab={(nextTab) => setTab(nextTab)}
+                />
+              )}
 
               <StudentLookupPanel
                 users={users}
@@ -882,47 +1165,87 @@ export function CPanelView({
               )}
 
               <div className="bg-white border border-[#e6d5de] rounded-xl overflow-hidden">
-                <div className="px-5 py-4 bg-[#f6eef2] border-b border-[#e6d5de] flex flex-wrap items-center justify-between gap-2">
+                <div className="px-5 py-4 bg-[#f6eef2] border-b border-[#e6d5de] flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="font-sans font-bold text-sm text-[#521031]">
-                      Portal Role Access Matrix
+                      Portal Role Links &amp; Access Matrix
                     </h2>
                     <p className="text-xs text-[#5f4b54] mt-0.5">
-                      For security, passwords are never stored in code. Super Admin provisions real accounts with unique passwords.
+                      Share each role&apos;s direct link below. For security, passwords are never stored in code — Super Admin creates real accounts with unique passwords.
                     </p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+                      const text = ROLE_PRESETS.map(
+                        (p) => `${p.roleLabel} (@${p.username}): ${origin}/${p.portalLink}`
+                      ).join('\n');
+                      navigator.clipboard?.writeText(text);
+                      showToast('Copied all role portal links to clipboard.');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#7a1c4b] text-white text-xs font-bold hover:bg-[#521031] whitespace-nowrap cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    Copy All Links
+                  </button>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-[#fcf8fa] border-b border-[#e6d5de] text-[#5f4b54] uppercase font-mono">
                       <tr>
-                        <th className="px-5 py-3">Portal</th>
+                        <th className="px-5 py-3">Direct Portal Link</th>
                         <th className="px-5 py-3">Role</th>
-                        <th className="px-5 py-3">Suggested Username</th>
+                        <th className="px-5 py-3">Username</th>
                         <th className="px-5 py-3">Access Scope</th>
-                        {isSuperAdmin && <th className="px-5 py-3 text-right">Action</th>}
+                        <th className="px-5 py-3 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#f1e6ec]">
-                      {ROLE_PRESETS.map((preset) => (
-                        <tr key={preset.id}>
-                          <td className="px-5 py-3.5 font-mono text-[#7a1c4b]">{preset.portalLink}</td>
-                          <td className="px-5 py-3.5 font-bold text-[#2a1f24]">{preset.roleLabel}</td>
-                          <td className="px-5 py-3.5 font-mono text-[#521031]">@{preset.username}</td>
-                          <td className="px-5 py-3.5 text-[#5f4b54]">{preset.scope}</td>
-                          {isSuperAdmin && (
-                            <td className="px-5 py-3.5 text-right">
-                              <button
-                                type="button"
-                                onClick={() => applyPreset(preset)}
-                                className="px-3 py-1 rounded border border-[#7a1c4b] text-[#7a1c4b] font-bold hover:bg-[#7a1c4b] hover:text-white transition-colors cursor-pointer"
+                      {ROLE_PRESETS.map((preset) => {
+                        const origin = typeof window !== 'undefined' ? window.location.origin : '';
+                        const fullUrl = `${origin}/${preset.portalLink}`;
+                        return (
+                          <tr key={preset.id}>
+                            <td className="px-5 py-3.5 font-mono text-[#7a1c4b] whitespace-nowrap">
+                              <a
+                                href={preset.portalLink}
+                                className="inline-flex items-center gap-1 hover:underline font-semibold"
                               >
-                                Provision
-                              </button>
+                                <span>/{preset.portalLink}</span>
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
                             </td>
-                          )}
-                        </tr>
-                      ))}
+                            <td className="px-5 py-3.5 font-bold text-[#2a1f24]">{preset.roleLabel}</td>
+                            <td className="px-5 py-3.5 font-mono text-[#521031]">@{preset.username}</td>
+                            <td className="px-5 py-3.5 text-[#5f4b54]">{preset.scope}</td>
+                            <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                              <div className="inline-flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard?.writeText(fullUrl);
+                                    showToast(`Copied ${preset.roleLabel} link.`);
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#e6d5de] bg-[#fcf8fa] text-[#521031] font-bold hover:border-[#7a1c4b] cursor-pointer"
+                                >
+                                  <Copy className="w-3 h-3" />
+                                  Copy Link
+                                </button>
+                                {isSuperAdmin && (
+                                  <button
+                                    type="button"
+                                    onClick={() => applyPreset(preset)}
+                                    className="px-3 py-1 rounded border border-[#7a1c4b] text-[#7a1c4b] font-bold hover:bg-[#7a1c4b] hover:text-white transition-colors cursor-pointer"
+                                  >
+                                    Provision
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -1037,16 +1360,39 @@ export function CPanelView({
               </div>
 
               {isSuperAdmin && (
+                <RoleAccountsSetupCard
+                  presets={ROLE_PRESETS}
+                  users={users}
+                  admins={admins}
+                  lang={lang}
+                  onCreated={loadCPanelData}
+                  showToast={showToast}
+                />
+              )}
+
+              {/* Honest Password Security Notice */}
+              <div className="rounded-xl bg-[#fcf8fa] border border-[#e6d5de] px-5 py-3.5 flex flex-wrap items-center gap-3 text-xs text-[#5f4b54]">
+                <Lock className="w-4 h-4 text-[#7a1c4b] shrink-0" />
+                <p className="flex-1 min-w-[240px]">
+                  <strong className="text-[#521031]">Password Security:</strong> For safety, user passwords are encrypted by Firebase Authentication and cannot be viewed by anyone—including Super Admin or General Admin. Use <strong>Send Password Reset</strong> on any account below to let that user securely set a new password.
+                </p>
+              </div>
+
+              {isGeneralAdmin && (
                 <form
                   onSubmit={handleCreateAccount}
                   className="bg-white border border-[#e6d5de] rounded-xl p-6 space-y-5"
                 >
                   <div>
                     <h2 className="font-display text-xl font-bold text-[#521031]">
-                      Create Staff, Admin, Cashier, or Approved Student Account
+                      {isSuperAdmin
+                        ? 'Create Super Admin, General Admin, Staff, Cashier, or Student Account'
+                        : 'Create Staff / Teacher, Cashier, or Approved Student Account'}
                     </h2>
                     <p className="text-xs text-[#5f4b54] mt-0.5">
-                      Provisioning uses an isolated Firebase session so you remain signed in as Super Admin. New staff must click the verification email sent to their inbox.
+                      {isSuperAdmin
+                        ? 'Provisioning uses an isolated Firebase session so you stay signed in. New users receive a verification email to activate write permissions.'
+                        : 'General Admin can create Staff/Teacher, Cashier, and Student accounts plus custom staff roles. Only Super Admin can create or modify Super Admin / General Admin accounts.'}
                     </p>
                   </div>
 
@@ -1110,7 +1456,11 @@ export function CPanelView({
 
                 {/* Quick Role Presets */}
                 <div className="flex flex-wrap gap-2">
-                  {ROLE_PRESETS.map((preset) => (
+                  {ROLE_PRESETS.filter(
+                    (preset) =>
+                      isSuperAdmin ||
+                      (preset.staffRole !== 'superadmin' && preset.staffRole !== 'admin')
+                  ).map((preset) => (
                     <button
                       key={preset.id}
                       type="button"
@@ -1264,8 +1614,8 @@ export function CPanelView({
                           }}
                           className="w-full px-3 py-2 bg-white border border-[#e6d5de] rounded-md text-xs"
                         >
-                          <option value="superadmin">Super Admin (Full Control)</option>
-                          <option value="admin">General Admin</option>
+                          {isSuperAdmin && <option value="superadmin">Super Admin (Full Control)</option>}
+                          {isSuperAdmin && <option value="admin">General Admin</option>}
                           <option value="staff">Staff / Teacher Admin</option>
                           <option value="cashier">Cashier Admin</option>
                           <option value="student">Approved Student</option>
@@ -1315,9 +1665,9 @@ export function CPanelView({
                             className="w-full px-3 py-2 bg-white border border-[#e6d5de] rounded-md text-xs"
                           >
                             <option value="staff">Staff / Faculty Lecturer</option>
-                            <option value="admin">General Administrator</option>
                             <option value="cashier">Finance Cashier</option>
-                            <option value="superadmin">Super Admin</option>
+                            {isSuperAdmin && <option value="admin">General Administrator</option>}
+                            {isSuperAdmin && <option value="superadmin">Super Admin</option>}
                           </select>
                         </div>
                       </div>
@@ -1430,6 +1780,15 @@ export function CPanelView({
                       <AdminDirectoryRow
                         key={adm.uid}
                         record={adm}
+                        isSuperAdmin={isSuperAdmin}
+                        canManageRow={
+                          isSuperAdmin || (isGeneralAdmin && (adm.role === 'staff' || adm.role === 'cashier'))
+                        }
+                        canResetPassword={isSuperAdmin || (isGeneralAdmin && adm.role !== 'superadmin')}
+                        onSendReset={async () => {
+                          await sendPasswordReset(adm.email);
+                          showToast(`Password reset email sent to ${adm.email}.`);
+                        }}
                         onUpdate={async (nextRole) => {
                           await updateAdminRole(adm.uid, {
                             email: adm.email,
@@ -1677,20 +2036,43 @@ export function CPanelView({
                       <CPanelUserRow
                         key={u.userId}
                         record={u}
-                        canEdit={isGeneralAdmin && (isSuperAdmin || u.role === 'student')}
-                        canChangeRole={isSuperAdmin}
+                        isSuperAdmin={isSuperAdmin}
+                        canEdit={
+                          isSuperAdmin ||
+                          (isGeneralAdmin &&
+                            (u.role === 'student' || u.staffRole === 'staff' || u.staffRole === 'cashier'))
+                        }
+                        canChangeRole={
+                          isSuperAdmin ||
+                          (isGeneralAdmin &&
+                            (u.role === 'student' || u.staffRole === 'staff' || u.staffRole === 'cashier'))
+                        }
+                        canResetPassword={
+                          isSuperAdmin || (isGeneralAdmin && u.staffRole !== 'superadmin')
+                        }
+                        onSendReset={async () => {
+                          await sendPasswordReset(u.email);
+                          showToast(`Password reset email sent to ${u.email}.`);
+                        }}
                         onSave={async (next) => {
                           await adminUpdateUserRecord(u.userId, next);
-                          if (isSuperAdmin && next.staffRole) {
-                            if (next.staffRole === 'student') {
-                              await revokeAdminRole(u.userId).catch(() => undefined);
-                            } else {
-                              await updateAdminRole(u.userId, {
-                                email: u.email,
-                                role: next.staffRole,
-                                username: u.username,
-                                displayName: u.displayName,
-                              });
+                          if (next.staffRole) {
+                            const canSyncAdmin =
+                              isSuperAdmin ||
+                              next.staffRole === 'student' ||
+                              next.staffRole === 'staff' ||
+                              next.staffRole === 'cashier';
+                            if (canSyncAdmin) {
+                              if (next.staffRole === 'student') {
+                                await revokeAdminRole(u.userId).catch(() => undefined);
+                              } else {
+                                await updateAdminRole(u.userId, {
+                                  email: u.email,
+                                  role: next.staffRole,
+                                  username: u.username,
+                                  displayName: u.displayName,
+                                });
+                              }
                             }
                           }
                           await loadCPanelData();
@@ -1926,10 +2308,18 @@ export function CPanelView({
 
 function AdminDirectoryRow({
   record,
+  isSuperAdmin,
+  canManageRow,
+  canResetPassword,
+  onSendReset,
   onUpdate,
   onRevoke,
 }: {
   record: AdminDirectoryRecord;
+  isSuperAdmin: boolean;
+  canManageRow: boolean;
+  canResetPassword: boolean;
+  onSendReset: () => Promise<void>;
   onUpdate: (role: AdminAssignableRole) => Promise<void>;
   onRevoke: () => Promise<void>;
 }) {
@@ -1950,46 +2340,68 @@ function AdminDirectoryRow({
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <select
-          value={role}
-          onChange={(e) => setRole(e.target.value as AdminAssignableRole)}
-          className="px-2.5 py-1.5 text-xs font-semibold bg-[#fcf8fa] border border-[#e6d5de] rounded"
-        >
-          <option value="superadmin">Super Admin</option>
-          <option value="admin">General Admin</option>
-          <option value="staff">Staff / Teacher Admin</option>
-          <option value="cashier">Cashier Admin</option>
-        </select>
-        <button
-          type="button"
-          disabled={busy || role === record.role}
-          onClick={async () => {
-            setBusy(true);
-            try {
-              await onUpdate(role);
-            } finally {
-              setBusy(false);
-            }
-          }}
-          className="px-3 py-1.5 rounded bg-[#7a1c4b] text-white text-xs font-bold disabled:opacity-40 cursor-pointer"
-        >
-          Save Role
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            try {
-              await onRevoke();
-            } finally {
-              setBusy(false);
-            }
-          }}
-          className="px-3 py-1.5 rounded border border-[#fecaca] text-[#b91c1c] text-xs font-bold hover:bg-[#fef2f2] cursor-pointer"
-        >
-          Revoke
-        </button>
+        {canResetPassword && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await onSendReset();
+              } finally {
+                setBusy(false);
+              }
+            }}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#e6d5de] bg-[#fcf8fa] text-[#521031] text-xs font-bold hover:border-[#7a1c4b] disabled:opacity-40 cursor-pointer"
+          >
+            <Mail className="w-3 h-3" />
+            Send Password Reset
+          </button>
+        )}
+        {canManageRow && (
+          <>
+            <select
+              value={role}
+              onChange={(e) => setRole(e.target.value as AdminAssignableRole)}
+              className="px-2.5 py-1.5 text-xs font-semibold bg-[#fcf8fa] border border-[#e6d5de] rounded"
+            >
+              {isSuperAdmin && <option value="superadmin">Super Admin</option>}
+              {isSuperAdmin && <option value="admin">General Admin</option>}
+              <option value="staff">Staff / Teacher Admin</option>
+              <option value="cashier">Cashier Admin</option>
+            </select>
+            <button
+              type="button"
+              disabled={busy || role === record.role}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  await onUpdate(role);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              className="px-3 py-1.5 rounded bg-[#7a1c4b] text-white text-xs font-bold disabled:opacity-40 cursor-pointer"
+            >
+              Save Role
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  await onRevoke();
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              className="px-3 py-1.5 rounded border border-[#fecaca] text-[#b91c1c] text-xs font-bold hover:bg-[#fef2f2] cursor-pointer"
+            >
+              Revoke
+            </button>
+          </>
+        )}
       </div>
     </div>
   );
@@ -1997,13 +2409,19 @@ function AdminDirectoryRow({
 
 function CPanelUserRow({
   record,
+  isSuperAdmin,
   canEdit,
   canChangeRole,
+  canResetPassword,
+  onSendReset,
   onSave,
 }: {
   record: UserProfileRecord;
+  isSuperAdmin: boolean;
   canEdit: boolean;
   canChangeRole: boolean;
+  canResetPassword: boolean;
+  onSendReset: () => Promise<void>;
   onSave: (next: {
     role?: 'student' | 'admin';
     staffRole?: StaffRole;
@@ -2054,6 +2472,24 @@ function CPanelUserRow({
             </span>
           </p>
         </div>
+        {canResetPassword && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await onSendReset();
+              } finally {
+                setBusy(false);
+              }
+            }}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#e6d5de] bg-[#fcf8fa] text-[#521031] text-xs font-bold hover:border-[#7a1c4b] disabled:opacity-40 cursor-pointer"
+          >
+            <Mail className="w-3 h-3" />
+            Send Password Reset
+          </button>
+        )}
       </div>
 
       {canEdit && (
@@ -2076,8 +2512,8 @@ function CPanelUserRow({
               <option value="student">Student</option>
               <option value="cashier">Cashier</option>
               <option value="staff">Staff / Teacher</option>
-              <option value="admin">General Admin</option>
-              <option value="superadmin">Super Admin</option>
+              {isSuperAdmin && <option value="admin">General Admin</option>}
+              {isSuperAdmin && <option value="superadmin">Super Admin</option>}
             </select>
           )}
           <input
@@ -3204,7 +3640,7 @@ function CampusSevenStageSopPanel() {
     const content = SEVEN_STAGE_SOP.map(
       (item) => `${item.stage}: ${item.title}\n${item.steps.map((s, idx) => `  ${idx + 1}. ${s}`).join('\n')}`
     ).join('\n\n');
-    const blob = new Blob([`ISSACHAR BIBLE COLLEGE — 7-STAGE CAMPUS OPERATIONS SOP\n\n${content}\n`], {
+    const blob = new Blob([`ISSACHOR BIBLE COLLEGE — 7-STAGE CAMPUS OPERATIONS SOP\n\n${content}\n`], {
       type: 'text/plain;charset=utf-8',
     });
     const url = URL.createObjectURL(blob);

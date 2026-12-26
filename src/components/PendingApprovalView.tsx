@@ -276,7 +276,7 @@ export function PendingApprovalView({
                 applicationId: user.uid,
                 fullName: dossier?.fullName || profile?.displayName || user.displayName || 'IBC Applicant',
                 applicationCategory: dossier?.applicantRole || 'Student Registration',
-                program: dossier?.programTrack || profile?.programTrack || 'Issachar Bible College',
+                program: dossier?.programTrack || profile?.programTrack || 'ISSACHOR BIBLE COLLEGE',
                 whatsapp: dossier?.whatsapp || profile?.phone,
                 email: dossier?.email || profile?.email || user.email || '',
               });

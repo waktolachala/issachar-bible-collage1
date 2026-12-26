@@ -1,4 +1,4 @@
-import { Radio } from 'lucide-react';
+import { Radio, ShieldCheck } from 'lucide-react';
 import { IbcLogo } from './IbcLogo';
 import { UI_STRINGS, type Lang, type ViewId } from '../data/ibcData';
 
@@ -6,6 +6,7 @@ interface HeaderProps {
   view: ViewId;
   onNavigate: (view: ViewId) => void;
   lang: Lang;
+  isAdmin?: boolean;
   onOpenApply: () => void;
   onOpenDonation: () => void;
   onOpenLive: () => void;
@@ -15,6 +16,7 @@ export function Header({
   view,
   onNavigate,
   lang,
+  isAdmin = false,
   onOpenApply,
   onOpenDonation,
   onOpenLive,
@@ -39,7 +41,7 @@ export function Header({
           className="flex items-center gap-3 shrink-0 cursor-pointer text-left focus:outline-none"
         >
           <IbcLogo size={36} />
-          <span className="font-display font-bold text-[17px] tracking-tight text-[#521031] whitespace-nowrap">
+          <span className="font-display font-bold text-[15px] xl:text-[16px] tracking-tight text-[#521031] whitespace-nowrap">
             {t.collegeName}
           </span>
         </button>
@@ -71,8 +73,22 @@ export function Header({
           })}
         </nav>
 
-        {/* Zone 3: Right-side Live button + Primary Apply CTA */}
+        {/* Zone 3: Right-side Admin cPanel (if signed in as staff/admin), Live button & Primary Apply CTA */}
         <div className="flex items-center gap-2.5 shrink-0">
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => onNavigate('cpanel')}
+              className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                view === 'cpanel'
+                  ? 'bg-[#7a1c4b] text-white'
+                  : 'bg-[#521031] text-white hover:bg-[#7a1c4b]'
+              }`}
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-[#f4b41a]" />
+              cPanel
+            </button>
+          )}
           <button
             type="button"
             onClick={onOpenLive}

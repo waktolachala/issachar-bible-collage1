@@ -330,7 +330,7 @@ export function HybridLearningPanel({
           Approved Student Portal Required for Hybrid Classes
         </h2>
         <p className="text-sm text-[#5f4b54] max-w-xl mx-auto">
-          Course codes, On-Campus room assignments, live stream links, and dual In-Class / Online attendance records are restricted to approved Issachar Bible College students and faculty.
+          Course codes, On-Campus room assignments, live stream links, and dual In-Class / Online attendance records are restricted to approved ISSACHOR BIBLE COLLEGE students and faculty.
         </p>
         {onRequireSignIn && (
           <button

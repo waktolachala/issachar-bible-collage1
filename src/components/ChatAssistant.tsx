@@ -35,7 +35,7 @@ export function ChatAssistant({
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
-      text: 'Welcome to Issachar Bible College (ይሳኮር ባይብል ኮሌጅ). Ask me anything in English, አማርኛ, or Afaan Oromoo about programs, courses, admissions, faith statements, or the 15-chapter handbook.',
+      text: 'Welcome to ISSACHOR BIBLE COLLEGE (ይሳኮር ባይብል ኮሌጅ). Ask me anything in English, አማርኛ, or Afaan Oromoo about programs, courses, admissions, faith statements, or the 15-chapter handbook.',
     },
   ]);
 

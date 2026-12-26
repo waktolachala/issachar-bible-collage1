@@ -826,16 +826,16 @@ export function buildApplicationFeeLinks(params: {
   const feePaymentLink = `${baseOrigin}/?payApp=${encodeURIComponent(params.applicationId)}#dashboard`;
   const category = params.applicationCategory || 'School Administration';
   const msg =
-    `Issachar Bible College (IBC) — Registration Fee Payment Link\n` +
+    `ISSACHOR BIBLE COLLEGE (IBC) — Registration Fee Payment Link\n` +
     `Applicant: ${params.fullName}\n` +
     `Category: ${category} (${params.program})\n` +
     `Application Ref: ${params.applicationId}\n\n` +
     `Open Registration Fee Payment Link:\n${feePaymentLink}\n\n` +
     `Official Bank Accounts:\n` +
-    `• Berhan Bank — Issachar Bible College: 113363320917\n` +
+    `• Berhan Bank — ISSACHOR BIBLE COLLEGE: 113363320917\n` +
     `• Commercial Bank (CBE) — Bekana Debela Gemechu: 1000300672877\n` +
     `• Oromia Bank — Issachor Bible College: 1905846400001\n` +
-    `• Telebirr — Issachar Bible College: +251 91 708 9715`;
+    `• Telebirr — ISSACHOR BIBLE COLLEGE: +251 91 708 9715`;
 
   const waDigits = (params.whatsapp || '').replace(/[^\d]/g, '');
   const whatsappNotifyUrl =
@@ -2658,7 +2658,7 @@ export function getDefaultCertificateTemplate(level: ProgramCertLevel): Certific
     programLevel: level,
     certificateTitle: titles[level],
     bodyTextTemplate:
-      'Be it known that {StudentName}, having faithfully fulfilled all academic requirements, Scripture study modules, and ministerial character standards of Issachar Bible College, is hereby conferred this {Title} on {Date}.',
+      'Be it known that {StudentName}, having faithfully fulfilled all academic requirements, Scripture study modules, and ministerial character standards of ISSACHOR BIBLE COLLEGE, is hereby conferred this {Title} on {Date}.',
     uploadedTemplateDataUrl: '',
     collegePresidentName: 'Rev. Dr. Bekana Debela Gemechu',
     collegePresidentSignDataUrl: '',

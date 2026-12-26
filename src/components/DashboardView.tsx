@@ -443,6 +443,7 @@ export function DashboardView({
         onGoogleSignIn={onSignIn}
         onAuthComplete={onAuthComplete}
         onRegistrationStateChange={onRegistrationStateChange}
+        onOpenCPanel={() => onNavigate('cpanel')}
         registrationOpen={registrationOpen}
         intakeLabel={intakeLabel}
         onSecurityStrike={onSecurityStrike}
@@ -2527,7 +2528,7 @@ function DigitalIdCard({
           <IbcLogo size={40} />
           <div>
             <p className="font-display font-bold text-base leading-tight">
-              Issachar Bible College
+              ISSACHOR BIBLE COLLEGE
             </p>
             <p className="text-[11px] text-[#f4b41a]">
               Active Dashboard Profile &amp; Digital Campus ID

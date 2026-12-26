@@ -286,7 +286,7 @@ export function StudentLookupPanel({
               applicationId: user.userId,
               fullName,
               applicationCategory: dossier?.applicantRole || 'Student Registration',
-              program: dossier?.programTrack || user.programTrack || 'Issachar Bible College',
+              program: dossier?.programTrack || user.programTrack || 'ISSACHOR BIBLE COLLEGE',
               whatsapp: whatsappDisplay,
               email: emailDisplay,
             });
@@ -350,7 +350,7 @@ export function StudentLookupPanel({
 
                     <p className="text-xs text-[#5f4b54]">
                       <strong className="text-[#2a1f24]">
-                        {dossier?.programTrack || user.programTrack || 'Issachar Bible College'}
+                        {dossier?.programTrack || user.programTrack || 'ISSACHOR BIBLE COLLEGE'}
                       </strong>
                       {dossier?.studyMode ? ` · ${dossier.studyMode}` : ''}
                       {idNumberDisplay ? (

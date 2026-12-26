@@ -773,9 +773,29 @@ service cloud.firestore {
     match /admins/{adminUid} {
       allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
       allow list: if isAdmin();
-      allow create: if isValidId(adminUid) && isSuperAdmin() && isValidAdminRecord(incoming()) && incoming().addedAt == request.time;
-      allow update: if isValidId(adminUid) && isSuperAdmin() && isValidAdminRecord(incoming()) && incoming().addedAt == existing().addedAt;
-      allow delete: if isValidId(adminUid) && isSuperAdmin();
+      allow create: if isValidId(adminUid)
+        && isValidAdminRecord(incoming())
+        && incoming().addedAt == request.time
+        && (
+          isSuperAdmin()
+          || (isGeneralAdmin() && 'role' in incoming() && incoming().role in ['staff', 'cashier'])
+        );
+      allow update: if isValidId(adminUid)
+        && isValidAdminRecord(incoming())
+        && incoming().addedAt == existing().addedAt
+        && (
+          isSuperAdmin()
+          || (
+            isGeneralAdmin()
+            && 'role' in existing() && existing().role in ['staff', 'cashier']
+            && 'role' in incoming() && incoming().role in ['staff', 'cashier']
+          )
+        );
+      allow delete: if isValidId(adminUid)
+        && (
+          isSuperAdmin()
+          || (isGeneralAdmin() && 'role' in existing() && existing().role in ['staff', 'cashier'])
+        );
     }
 
     // --- Collection: /usernames/{username} (exact-match lookup only for username sign-in; no list) ---
@@ -785,7 +805,7 @@ service cloud.firestore {
       allow create: if isValidUsernameId(username)
         && isSignedIn()
         && isValidUsernameLookup(incoming())
-        && (incoming().userId == request.auth.uid || isSuperAdmin())
+        && (incoming().userId == request.auth.uid || isGeneralAdmin())
         && incoming().createdAt == request.time;
       allow update: if false;
       allow delete: if isValidUsernameId(username) && (isSuperAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
@@ -813,6 +833,13 @@ service cloud.firestore {
           )
           || (isOwner(userId) && isBootstrappedAdmin())
           || isSuperAdmin()
+          || (
+            isGeneralAdmin()
+            && (
+              (incoming().role == 'student' && (!('staffRole' in incoming()) || incoming().staffRole == 'student'))
+              || (incoming().role == 'admin' && 'staffRole' in incoming() && incoming().staffRole in ['staff', 'cashier'])
+            )
+          )
         );
 
       allow update: if isValidId(userId)
@@ -840,12 +867,17 @@ service cloud.firestore {
           )
           || (
             isGeneralAdmin()
-            && existing().role == 'student'
-            && incoming().role == 'student'
-            && (!('staffRole' in incoming()) || incoming().staffRole == 'student')
+            && (
+              existing().role == 'student'
+              || ('staffRole' in existing() && existing().staffRole in ['student', 'staff', 'cashier'])
+            )
+            && (
+              (incoming().role == 'student' && (!('staffRole' in incoming()) || incoming().staffRole == 'student'))
+              || (incoming().role == 'admin' && 'staffRole' in incoming() && incoming().staffRole in ['staff', 'cashier'])
+            )
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'displayName', 'photoURL', 'preferredLang', 'programTrack', 'studentIdCode',
-              'phone', 'bio', 'approvalStatus', 'approvalNote',
+              'phone', 'bio', 'role', 'staffRole', 'customRoleName', 'approvalStatus', 'approvalNote',
               'tuitionTotal', 'tuitionCurrency', 'updatedAt'
             ])
           )
@@ -1227,11 +1259,11 @@ service cloud.firestore {
       allow get: if isValidId(roleId) && isAdmin();
       allow list: if isAdmin();
       allow create: if isValidId(roleId)
-        && isSuperAdmin()
+        && isGeneralAdmin()
         && isValidCustomStaffRole(incoming())
         && incoming().createdAt == request.time;
       allow update: if isValidId(roleId)
-        && isSuperAdmin()
+        && isGeneralAdmin()
         && isValidCustomStaffRole(incoming())
         && incoming().createdAt == existing().createdAt;
       allow delete: if isValidId(roleId) && isSuperAdmin();

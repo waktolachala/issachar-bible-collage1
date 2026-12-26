@@ -22,7 +22,7 @@ interface AiChatMessage {
 
 const AI_QUICK_PROMPTS = [
   'Summarize the core courses in Bachelor of Theology (BTh)',
-  'Explain 1 Chronicles 12:32 and Issachar Bible College motto',
+  'Explain 1 Chronicles 12:32 and ISSACHOR BIBLE COLLEGE motto',
   'Help me prepare for Chapter 1–5 Handbook Quiz',
   'What are the official bank accounts & Telebirr details?',
   'የመጽሐፍ ቅዱስ ትምህርት ፕሮግራሞችን አብራራልኝ',
@@ -82,7 +82,7 @@ export function CollegeChatHub({
   const [aiMessages, setAiMessages] = useState<AiChatMessage[]>([
     {
       role: 'assistant',
-      text: `Shalom ${currentUserName || 'Student'}! I am the Issachar Bible College AI Tutor & Campus Advisor. Ask me anything about theological studies, E-Learning modules, Bachelor/Master courses, or admissions in English, አማርኛ, or Afaan Oromoo.`,
+      text: `Shalom ${currentUserName || 'Student'}! I am the ISSACHOR BIBLE COLLEGE AI Tutor & Campus Advisor. Ask me anything about theological studies, E-Learning modules, Bachelor/Master courses, or admissions in English, አማርኛ, or Afaan Oromoo.`,
     },
   ]);
 
@@ -196,7 +196,7 @@ export function CollegeChatHub({
               </div>
               <div>
                 <h3 className="text-sm font-extrabold text-[#521031]">
-                  Issachar AI Study Tutor &amp; Campus Advisor
+                  ISSACHOR AI Study Tutor &amp; Campus Advisor
                 </h3>
                 <p className="text-[11px] text-[#5f4b54]">
                   English · አማርኛ · Afaan Oromoo · Instant biblical &amp; academic support

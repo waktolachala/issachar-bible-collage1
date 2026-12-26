@@ -64,16 +64,66 @@ import { useCampusCommHub } from './hooks/useCampusCommHub';
 
 const VALID_VIEWS: ViewId[] = ['home', 'programs', 'classroom', 'library', 'dashboard', 'cpanel'];
 
-function parseHashView(): ViewId {
-  if (typeof window === 'undefined') return 'home';
-  const raw = window.location.hash.replace(/^#/, '').toLowerCase().trim();
-  if (raw === 'portal') return 'dashboard';
-  if ((VALID_VIEWS as string[]).includes(raw)) return raw as ViewId;
-  return 'home';
+export type CPanelPortalHint = 'superadmin' | 'admin' | 'teachers' | 'cashier' | null;
+
+function parseLocationRoute(): { view: ViewId; portalHint: CPanelPortalHint } {
+  if (typeof window === 'undefined') return { view: 'home', portalHint: null };
+  const rawHash = window.location.hash.replace(/^#/, '').toLowerCase().trim();
+  const rawPath = window.location.pathname.toLowerCase().replace(/\/+$/, '');
+
+  // Dedicated CPanel hash links
+  if (rawHash === 'cpanel-superadmin' || rawHash === 'superadmin') {
+    return { view: 'cpanel', portalHint: 'superadmin' };
+  }
+  if (rawHash === 'cpanel-admin' || rawHash === 'cpanel-genadmin') {
+    return { view: 'cpanel', portalHint: 'admin' };
+  }
+  if (
+    rawHash === 'cpanel-staff' ||
+    rawHash === 'cpanel-teacher' ||
+    rawHash === 'cpanel-teachers' ||
+    rawHash === 'cpanel-faculty'
+  ) {
+    return { view: 'cpanel', portalHint: 'teachers' };
+  }
+  if (rawHash === 'cpanel-cashier' || rawHash === 'cpanel-finance') {
+    return { view: 'cpanel', portalHint: 'cashier' };
+  }
+  if (rawHash === 'cpanel' || rawHash.startsWith('cpanel?')) {
+    return { view: 'cpanel', portalHint: null };
+  }
+
+  // Dedicated CPanel path links (works with SPA fallback)
+  if (rawPath === '/cpanel/superadmin') return { view: 'cpanel', portalHint: 'superadmin' };
+  if (rawPath === '/cpanel/admin' || rawPath === '/cpanel/genadmin') {
+    return { view: 'cpanel', portalHint: 'admin' };
+  }
+  if (
+    rawPath === '/cpanel/staff' ||
+    rawPath === '/cpanel/teacher' ||
+    rawPath === '/cpanel/teachers' ||
+    rawPath === '/cpanel/faculty'
+  ) {
+    return { view: 'cpanel', portalHint: 'teachers' };
+  }
+  if (rawPath === '/cpanel/cashier' || rawPath === '/cpanel/finance') {
+    return { view: 'cpanel', portalHint: 'cashier' };
+  }
+  if (rawPath === '/cpanel') return { view: 'cpanel', portalHint: null };
+
+  if (rawHash === 'portal') return { view: 'dashboard', portalHint: null };
+  if ((VALID_VIEWS as string[]).includes(rawHash)) {
+    return { view: rawHash as ViewId, portalHint: null };
+  }
+  return { view: 'home', portalHint: null };
 }
 
 function IbcApp() {
-  const [view, setView] = useState<ViewId>(() => parseHashView());
+  const initialRoute = useMemo(() => parseLocationRoute(), []);
+  const [view, setView] = useState<ViewId>(initialRoute.view);
+  const [cpanelPortalHint, setCpanelPortalHint] = useState<CPanelPortalHint>(
+    initialRoute.portalHint
+  );
   const [programsTab, setProgramsTab] = useState<string>('overview');
   const [lang, setLang] = useState<Lang>(() => {
     const saved = localStorage.getItem('ibc_lang');
@@ -160,11 +210,17 @@ function IbcApp() {
   }, [refreshNews, refreshLiveSessions, refreshCampusSettings, refreshSecurityStatus]);
 
   useEffect(() => {
-    const onHashChange = () => {
-      setView(parseHashView());
+    const onRouteChange = () => {
+      const next = parseLocationRoute();
+      setView(next.view);
+      setCpanelPortalHint(next.portalHint);
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('hashchange', onRouteChange);
+    window.addEventListener('popstate', onRouteChange);
+    return () => {
+      window.removeEventListener('hashchange', onRouteChange);
+      window.removeEventListener('popstate', onRouteChange);
+    };
   }, []);
 
   const clearWorkspace = useCallback(() => {
@@ -180,7 +236,7 @@ function IbcApp() {
   }, []);
 
   const loadUserWorkspace = useCallback(
-    async (currentUser: User) => {
+    async (currentUser: User): Promise<{ staffRole: AdminAssignableRole | null; isAdmin: boolean }> => {
       setWorkspaceLoading(true);
       try {
         const [resolvedRole, prof, apps] = await Promise.all([
@@ -204,7 +260,7 @@ function IbcApp() {
           setQuizResults([]);
           setPayments([]);
           setAnnouncements([]);
-          return;
+          return { staffRole: resolvedRole, isAdmin: adminFlag };
         }
 
         const [courses, chapters, quizzes, payRows, anns] = await Promise.all([
@@ -224,12 +280,38 @@ function IbcApp() {
         setQuizResults(quizzes);
         setPayments(payRows);
         setAnnouncements(anns);
+        return { staffRole: resolvedRole, isAdmin: adminFlag };
       } finally {
         setWorkspaceLoading(false);
       }
     },
     [lang]
   );
+
+  const openRoleCPanel = useCallback((role: AdminAssignableRole) => {
+    const hint: CPanelPortalHint =
+      role === 'superadmin'
+        ? 'superadmin'
+        : role === 'admin'
+        ? 'admin'
+        : role === 'cashier'
+        ? 'cashier'
+        : 'teachers';
+    const hash =
+      role === 'superadmin'
+        ? '#cpanel-superadmin'
+        : role === 'admin'
+        ? '#cpanel-admin'
+        : role === 'cashier'
+        ? '#cpanel-cashier'
+        : '#cpanel-teachers';
+    setCpanelPortalHint(hint);
+    setView('cpanel');
+    if (typeof window !== 'undefined' && window.location.hash !== hash) {
+      window.location.hash = hash;
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (currentUser) => {
@@ -388,6 +470,7 @@ function IbcApp() {
         view={view}
         onNavigate={handleNavigate}
         lang={lang}
+        isAdmin={isAdmin}
         onOpenApply={() => handleOpenApply()}
         onOpenDonation={() => setDonationOpen(true)}
         onOpenLive={() => handleNavigate('home', 'live-sessions')}
@@ -486,7 +569,20 @@ function IbcApp() {
             onSignIn={handleSignIn}
             onAuthComplete={async (message) => {
               if (auth.currentUser) {
-                await loadUserWorkspace(auth.currentUser);
+                const res = await loadUserWorkspace(auth.currentUser);
+                if (res.staffRole) {
+                  openRoleCPanel(res.staffRole);
+                  const roleTitle =
+                    res.staffRole === 'superadmin'
+                      ? 'Super Admin'
+                      : res.staffRole === 'admin'
+                      ? 'General Admin'
+                      : res.staffRole === 'cashier'
+                      ? 'Cashier'
+                      : 'Staff / Teacher';
+                  notify(`Signed in as ${roleTitle}. Opening your Admin Control Panel.`);
+                  return;
+                }
               }
               notify(message);
             }}
@@ -528,6 +624,7 @@ function IbcApp() {
             user={user}
             authReady={authReady}
             staffRole={staffRole}
+            portalHint={cpanelPortalHint}
             profile={profile}
             newsPosts={newsPosts}
             liveSessions={liveSessions}
@@ -550,7 +647,10 @@ function IbcApp() {
             onSignIn={handleSignIn}
             onAuthComplete={async (message) => {
               if (auth.currentUser) {
-                await loadUserWorkspace(auth.currentUser);
+                const res = await loadUserWorkspace(auth.currentUser);
+                if (res.staffRole && !cpanelPortalHint) {
+                  openRoleCPanel(res.staffRole);
+                }
               }
               notify(message);
             }}

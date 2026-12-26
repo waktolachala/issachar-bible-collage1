@@ -52,10 +52,10 @@ const APPLICATION_CATEGORIES = [
 ];
 
 const OFFICIAL_BANKS = [
-  { name: 'Berhan Bank', holder: 'Issachar Bible College', account: '113363320917' },
+  { name: 'Berhan Bank', holder: 'ISSACHOR BIBLE COLLEGE', account: '113363320917' },
   { name: 'Commercial Bank of Ethiopia (CBE)', holder: 'Bekana Debela Gemechu', account: '1000300672877' },
   { name: 'Oromia Bank', holder: 'Issachor Bible College', account: '1905846400001' },
-  { name: 'Telebirr', holder: 'Issachar Bible College', account: '+251 91 708 9715' },
+  { name: 'Telebirr', holder: 'ISSACHOR BIBLE COLLEGE', account: '+251 91 708 9715' },
 ];
 
 export function ApplyModal({

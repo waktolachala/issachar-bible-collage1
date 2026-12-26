@@ -264,11 +264,11 @@ export function StudentCertificateView({
           <div className="text-center space-y-2">
             <img
               src={activeTemplate.officialSealDataUrl || IBC_OFFICIAL_CREST}
-              alt="Issachar Bible College Official Seal"
+              alt="ISSACHOR BIBLE COLLEGE Official Seal"
               className="w-20 h-20 mx-auto rounded-full object-cover border-2 border-[#f4b41a]"
             />
             <p className="font-mono text-xs font-bold uppercase tracking-[0.22em] text-[#7a1c4b]">
-              Issachar Bible College · Ethiopia &amp; Worldwide
+              ISSACHOR BIBLE COLLEGE · Ethiopia &amp; Worldwide
             </p>
             <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#521031]">
               {activeTemplate.certificateTitle}
